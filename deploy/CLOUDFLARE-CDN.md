@@ -159,6 +159,7 @@ Cloudflare **SSL/TLS → Overview**
 
 | 증상 | 조치 |
 |------|------|
+| **ERR_TOO_MANY_REDIRECTS** | Cloudflare **Rules → Redirect** 에서 `www` → `@`(루트) 규칙이 있으면 **삭제**. 서버는 기본적으로 apex→www를 하지 않음(`CANONICAL_HOST=www`는 CF 정리 후에만 설정) |
 | 사이트 안 열림 | DNS 전파 대기, Render Custom Domain 재확인 |
 | SSL 오류 | SSL 모드를 Full (strict)로, Render 도메인 Verified 확인 |
 | 로그인 실패 | `ALLOWED_ORIGINS`에 `https://www.thejohn.co.kr` 포함 여부 |

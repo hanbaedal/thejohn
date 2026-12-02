@@ -37,7 +37,14 @@ const { requireRole } = require("./middleware/auth");
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+/**
+ * apex → www 리다이렉트는 CANONICAL_HOST=www 일 때만 (Render 환경 변수).
+ * Cloudflare에서 www → apex 규칙이 있으면 서버까지 www로 보내면 ERR_TOO_MANY_REDIRECTS 루프.
+ */
 app.use(function (req, res, next) {
+    if (String(process.env.CANONICAL_HOST || "").trim().toLowerCase() !== "www") {
+        return next();
+    }
     const host = String(req.headers.host || "")
         .split(":")[0]
         .toLowerCase();
