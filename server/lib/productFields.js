@@ -154,7 +154,61 @@ function normalizeImagesFromBody(body, existing) {
 }
 
 function productHasImage(doc) {
-    return readImagesFromDoc(doc).length > 0;
+    return productDocHasServeableImage(doc);
+}
+
+/** 목록·thumb.jpg — 실제 본문·썸네일·R2 키가 있을 때만 true (pd_has_image 플래그만으로는 판단 안 함) */
+function productDocHasServeableImage(doc) {
+    if (!doc) return false;
+    if (readImagesFromDoc(doc).length > 0) return true;
+    if (str(doc.pd_image_thumb)) return true;
+    if (str(doc.pd_r2_thumb)) return true;
+    const r2th = doc.pd_r2_thumbs;
+    if (Array.isArray(r2th) && r2th.some(function (k) { return str(k); })) return true;
+    return false;
+}
+
+/** DB 플래그만 남고 이미지 본문이 비었을 때 정리 */
+async function reconcileStaleProductImageFlags(db) {
+    if (!db) return { cleared: 0 };
+    const col = db.collection("products");
+    const cursor = col.find(
+        {
+            $or: [
+                { pd_has_image: true },
+                { pd_image_count: { $gt: 0 } }
+            ]
+        },
+        {
+            projection: {
+                id: 1,
+                pd_images: 1,
+                pd_image: 1,
+                pd_image_thumb: 1,
+                pd_r2_thumb: 1,
+                pd_r2_thumbs: 1,
+                image: 1,
+                images: 1
+            }
+        }
+    );
+    let cleared = 0;
+    /* eslint-disable no-await-in-loop */
+    for await (const doc of cursor) {
+        if (productDocHasServeableImage(doc)) continue;
+        await col.updateOne(
+            { id: doc.id },
+            {
+                $set: { pd_has_image: false, pd_image_count: 0, updatedAt: Date.now() },
+                $unset: { pd_image_thumb: "" }
+            }
+        );
+        cleared++;
+    }
+    if (cleared) {
+        console.log("[products] cleared stale pd_has_image:", cleared);
+    }
+    return { cleared: cleared };
 }
 
 /** 목록 API용 — products 컬렉션(pd_*, per-*, id) 그대로 매핑, 이미지 본문은 제외 */
@@ -168,11 +222,8 @@ function toPublicListItem(doc, opts) {
     if (!id) return null;
     const prices = readPricesFromDoc(d);
     const images = readImagesFromDoc(d);
-    const countFromDoc = toNum(d.pd_image_count);
-    const imageCountVal = countFromDoc > 0 ? countFromDoc : images.length;
-    const hasImage =
-        d.pd_has_image === true ||
-        (d.pd_has_image !== false && (imageCountVal > 0 || images.length > 0));
+    const hasImage = productDocHasServeableImage(d);
+    const imageCountVal = images.length > 0 ? images.length : hasImage ? 1 : 0;
     const pd_dept = readDeptFromDoc(d) || normalizeDeptForStorage(d[F.dept] || d.pd_dept);
     const row = {
         id: id,
@@ -188,7 +239,7 @@ function toPublicListItem(doc, opts) {
             ? str(d[F.explain] || d.pd_explain)
             : str(d[F.explain] || d.pd_explain).slice(0, 120),
         pd_has_image: hasImage,
-        pd_image_count: imageCountVal > 0 ? imageCountVal : images.length,
+        pd_image_count: imageCountVal,
         pd_record_type: normalizeRecordType(d[F.recordType] || d.pd_record_type),
         pd_registered_by: str(d[F.registeredBy] || d.pd_registered_by),
         pd_registered_by_name: str(d[F.registeredByName] || d.pd_registered_by_name),
@@ -469,12 +520,6 @@ function attachProductCdnField(item, doc) {
     if (r2Key) {
         const cdn = publicImageUrl(r2Key);
         if (cdn) item.pd_image_cdn = cdn;
-        return item;
-    }
-    const base = imageCdnBaseUrl();
-    const pid = str(doc.id);
-    if (base && pid && item.pd_has_image !== false) {
-        item.pd_image_cdn = base + "/products/" + encodeURIComponent(pid) + "/thumb-0.jpg";
     }
     return item;
 }
@@ -494,15 +539,36 @@ async function findProductsForList(db, query, opts) {
         },
         {
             $addFields: {
+                pd_r2_thumbs_size: { $size: { $ifNull: ["$pd_r2_thumbs", []] } }
+            }
+        },
+        {
+            $addFields: {
                 pd_has_image: {
                     $cond: [
-                        { $eq: ["$pd_has_image", true] },
+                        { $gt: ["$pd_images_size", 0] },
                         true,
                         {
                             $cond: [
-                                { $eq: ["$pd_has_image", false] },
-                                false,
-                                { $gt: ["$pd_images_size", 0] }
+                                {
+                                    $gt: [
+                                        { $strLenCP: { $ifNull: ["$pd_image_thumb", ""] } },
+                                        0
+                                    ]
+                                },
+                                true,
+                                {
+                                    $cond: [
+                                        {
+                                            $gt: [
+                                                { $strLenCP: { $ifNull: ["$pd_r2_thumb", ""] } },
+                                                0
+                                            ]
+                                        },
+                                        true,
+                                        { $gt: ["$pd_r2_thumbs_size", 0] }
+                                    ]
+                                }
                             ]
                         }
                     ]
@@ -512,13 +578,41 @@ async function findProductsForList(db, query, opts) {
                         { $gt: ["$pd_images_size", 0] },
                         "$pd_images_size",
                         {
-                            $cond: [{ $eq: ["$pd_has_image", true] }, 1, 0]
+                            $cond: [
+                                {
+                                    $or: [
+                                        {
+                                            $gt: [
+                                                {
+                                                    $strLenCP: {
+                                                        $ifNull: ["$pd_image_thumb", ""]
+                                                    }
+                                                },
+                                                0
+                                            ]
+                                        },
+                                        {
+                                            $gt: [
+                                                {
+                                                    $strLenCP: {
+                                                        $ifNull: ["$pd_r2_thumb", ""]
+                                                    }
+                                                },
+                                                0
+                                            ]
+                                        },
+                                        { $gt: ["$pd_r2_thumbs_size", 0] }
+                                    ]
+                                },
+                                1,
+                                0
+                            ]
                         }
                     ]
                 }
             }
         },
-        { $project: { pd_images_size: 0 } }
+        { $project: { pd_images_size: 0, pd_r2_thumbs_size: 0 } }
     ];
     const projectExclude = {
         [imgKey]: 0,
@@ -637,6 +731,8 @@ module.exports = {
     toPublic,
     toPublicListItem,
     productHasImage,
+    productDocHasServeableImage,
+    reconcileStaleProductImageFlags,
     readImagesFromDoc,
     normalizeImagesFromBody,
     MAX_PRODUCT_IMAGES,

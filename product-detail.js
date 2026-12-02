@@ -683,7 +683,11 @@
         }
         root.innerHTML = '<p class="pd-missing">불러오는 중…</p>';
 
-        api.getProduct(id)
+        var cdnReq = api.loadImageCdnBase ? api.loadImageCdnBase() : Promise.resolve("");
+        cdnReq
+            .then(function () {
+                return api.getProduct(id);
+            })
             .then(function (it) {
                 if (!it || !it.id) {
                     showMissing("해당 상품이 없거나 삭제되었습니다.");

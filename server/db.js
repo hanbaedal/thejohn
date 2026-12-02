@@ -272,6 +272,12 @@ async function runStartupMigrations(database) {
         console.warn("[thejohn] thumb backfill:", thumbErr.message);
     }
     try {
+        const { reconcileStaleProductImageFlags } = require("./lib/productFields");
+        await reconcileStaleProductImageFlags(database);
+    } catch (imgFlagErr) {
+        console.warn("[thejohn] product image flags:", imgFlagErr.message);
+    }
+    try {
         const { isR2Enabled } = require("./lib/r2Storage");
         if (isR2Enabled()) {
             const { backfillImagesToR2 } = require("./lib/imageR2");

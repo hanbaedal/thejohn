@@ -11,7 +11,7 @@
     var lastOrderCardMode = null;
     var metaPhaseToken = 0;
     var deptItemsCache = Object.create(null);
-    var SESSION_DEPT_PREFIX = "thejhon_catalog_dept_v1_";
+    var SESSION_DEPT_PREFIX = "thejhon_catalog_dept_v2_";
     var SESSION_DEPT_TTL_MS = 30 * 60 * 1000;
 
     function readSessionDeptItems(deptId) {
@@ -151,7 +151,7 @@
                 attrs +
                 ' src="' +
                 escapeHtml(src) +
-                '">' +
+                '" onerror="this.onerror=null;this.closest(\'.ps-card-photo-wrap\').outerHTML=\'<span class=\\\'ps-card-photo ps-card-photo--empty\\\' aria-hidden=\\\'true\\\'>사진<br>없음</span>\';">' +
                 "</div>"
             );
         }
@@ -168,7 +168,7 @@
                     attrs +
                     ' src="' +
                     escapeHtml(inlineSrc) +
-                    '">' +
+                    '" onerror="this.onerror=null;this.closest(\'.ps-card-photo-wrap\').outerHTML=\'<span class=\\\'ps-card-photo ps-card-photo--empty\\\' aria-hidden=\\\'true\\\'>사진<br>없음</span>\';">' +
                     "</div>"
                 );
             }
@@ -425,9 +425,12 @@
             root.classList.add("ps-root--refreshing");
         }
 
-        api.listProducts({ dept: activeDept })
-            .then(function (items) {
+        var listReq = api.listProducts({ dept: activeDept });
+        var cdnReq = api.loadImageCdnBase ? api.loadImageCdnBase() : Promise.resolve("");
+        Promise.all([cdnReq, listReq])
+            .then(function (pair) {
                 if (token !== loadToken) return;
+                var items = pair[1];
                 items = Array.isArray(items) ? items : [];
                 deptItemsCache[activeDept] = items;
                 writeSessionDeptItems(activeDept, items);

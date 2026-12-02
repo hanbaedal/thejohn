@@ -676,8 +676,10 @@ router.get("/:id", async (req, res) => {
         }
         let item = toPublic(doc);
         const rawImages = readImagesFromDoc(doc);
-        item.pd_image_count = rawImages.length;
-        item.pd_has_image = rawImages.length > 0;
+        const { productDocHasServeableImage } = require("../lib/productFields");
+        const hasImg = productDocHasServeableImage(doc);
+        item.pd_image_count = rawImages.length > 0 ? rawImages.length : hasImg ? 1 : 0;
+        item.pd_has_image = hasImg;
         item.pd_images = rawImages.map(function (u) {
             const s = String(u || "");
             if (s.length > 400 || /^data:/i.test(s)) return "";

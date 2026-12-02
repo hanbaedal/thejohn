@@ -306,11 +306,12 @@
         setStatus(attempt ? "다시 불러오는 중…" : "불러오는 중…");
         listEl.innerHTML = '<p class="am-list-empty">불러오는 중…</p>';
 
-        return api
-            .listProducts(listOpts())
-            .then(function (items) {
+        var listReq = api.listProducts(listOpts());
+        var cdnReq = api.loadImageCdnBase ? api.loadImageCdnBase() : Promise.resolve("");
+        return Promise.all([cdnReq, listReq])
+            .then(function (pair) {
                 if (token !== loadToken) return;
-                cachedItems = Array.isArray(items) ? items : [];
+                cachedItems = Array.isArray(pair[1]) ? pair[1] : [];
                 renderList();
             })
             .catch(function (err) {
