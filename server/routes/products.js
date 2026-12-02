@@ -332,38 +332,43 @@ router.get("/:id/thumb.jpg", async function (req, res) {
             return res.status(404).end();
         }
 
-        const r2Key = readProductR2ThumbKey(doc, imgIdx);
-        if (r2Key) {
-            return serveR2Jpeg(res, r2Key, null);
-        }
-
-        const {
-            jpegBufferFromThumbDataUrl,
-            thumbJpegBufferFromDataUrl,
-            makeProductThumbDataUrl
-        } = require("../lib/image540");
-        const images = readImagesFromDoc(doc);
-        const main = images[imgIdx] || "";
-        const storedThumb = imgIdx === 0 ? String(doc.pd_image_thumb || "").trim() : "";
-        let buf = storedThumb ? jpegBufferFromThumbDataUrl(storedThumb) : null;
-        if (!buf && main) {
-            buf = await thumbJpegBufferFromDataUrl(main);
-            if (buf && imgIdx === 0 && !storedThumb) {
-                try {
-                    const thumbUrl = await makeProductThumbDataUrl(main);
-                    if (thumbUrl) {
-                        await getDb()
-                            .collection("products")
-                            .updateOne(
-                                { id: doc.id },
-                                { $set: { pd_image_thumb: thumbUrl, updatedAt: Date.now() } }
-                            );
+        async function buildThumbBuffer() {
+            const {
+                jpegBufferFromThumbDataUrl,
+                thumbJpegBufferFromDataUrl,
+                makeProductThumbDataUrl
+            } = require("../lib/image540");
+            const images = readImagesFromDoc(doc);
+            const main = images[imgIdx] || "";
+            const storedThumb = imgIdx === 0 ? String(doc.pd_image_thumb || "").trim() : "";
+            let buf = storedThumb ? jpegBufferFromThumbDataUrl(storedThumb) : null;
+            if (!buf && main) {
+                buf = await thumbJpegBufferFromDataUrl(main);
+                if (buf && imgIdx === 0 && !storedThumb) {
+                    try {
+                        const thumbUrl = await makeProductThumbDataUrl(main);
+                        if (thumbUrl) {
+                            await getDb()
+                                .collection("products")
+                                .updateOne(
+                                    { id: doc.id },
+                                    { $set: { pd_image_thumb: thumbUrl, updatedAt: Date.now() } }
+                                );
+                        }
+                    } catch (saveErr) {
+                        console.warn("thumb.jpg save pd_image_thumb:", doc.id, saveErr.message);
                     }
-                } catch (saveErr) {
-                    console.warn("thumb.jpg save pd_image_thumb:", doc.id, saveErr.message);
                 }
             }
+            return buf;
         }
+
+        const r2Key = readProductR2ThumbKey(doc, imgIdx);
+        if (r2Key) {
+            return serveR2Jpeg(res, r2Key, buildThumbBuffer);
+        }
+
+        const buf = await buildThumbBuffer();
         if (!buf) {
             return res.status(404).end();
         }
@@ -427,16 +432,20 @@ router.get("/:id/cover.jpg", async function (req, res) {
             return res.status(404).end();
         }
 
-        const r2Key = readProductR2CoverKey(doc, imgIdx);
-        if (r2Key) {
-            return serveR2Jpeg(res, r2Key, null);
+        async function buildCoverBuffer() {
+            const { fullCoverJpegBufferFromDataUrl, jpegBufferFromThumbDataUrl } = require("../lib/image540");
+            const images = readImagesFromDoc(doc);
+            const main = images[imgIdx] || "";
+            const quick = main ? jpegBufferFromThumbDataUrl(main) : null;
+            return quick || (main ? await fullCoverJpegBufferFromDataUrl(main) : null);
         }
 
-        const { fullCoverJpegBufferFromDataUrl, jpegBufferFromThumbDataUrl } = require("../lib/image540");
-        const images = readImagesFromDoc(doc);
-        const main = images[imgIdx] || "";
-        const quick = main ? jpegBufferFromThumbDataUrl(main) : null;
-        const buf = quick || (main ? await fullCoverJpegBufferFromDataUrl(main) : null);
+        const r2Key = readProductR2CoverKey(doc, imgIdx);
+        if (r2Key) {
+            return serveR2Jpeg(res, r2Key, buildCoverBuffer);
+        }
+
+        const buf = await buildCoverBuffer();
         if (!buf) {
             return res.status(404).end();
         }

@@ -11,7 +11,7 @@
     var lastOrderCardMode = null;
     var metaPhaseToken = 0;
     var deptItemsCache = Object.create(null);
-    var SESSION_DEPT_PREFIX = "thejhon_catalog_dept_v2_";
+    var SESSION_DEPT_PREFIX = "thejhon_catalog_dept_v3_";
     var SESSION_DEPT_TTL_MS = 30 * 60 * 1000;
 
     function readSessionDeptItems(deptId) {
@@ -29,15 +29,78 @@
         }
     }
 
+    function stripCoverForSession(items) {
+        return (items || []).map(function (it) {
+            if (!it || !it.pd_image) return it;
+            var lite = Object.assign({}, it);
+            delete lite.pd_image;
+            return lite;
+        });
+    }
+
     function writeSessionDeptItems(deptId, items) {
         try {
             sessionStorage.setItem(
                 SESSION_DEPT_PREFIX + deptId,
-                JSON.stringify({ at: Date.now(), items: items || [] })
+                JSON.stringify({ at: Date.now(), items: stripCoverForSession(items) })
             );
         } catch (ignore) {
             /* sessionStorage quota */
         }
+    }
+
+    function applyCoverToCard(productId, dataUrl, index) {
+        if (!root || !productId || !dataUrl) return;
+        var src = productCoverSrc(productId, dataUrl);
+        if (!src) return;
+        var attrs = cardImgAttrs(typeof index === "number" ? index : -1);
+        var href = "product-detail.html?id=" + encodeURIComponent(productId);
+        var link = root.querySelector('a.ps-card-link[href="' + href + '"]');
+        if (!link) return;
+        var visual = link.querySelector(".ps-card-visual");
+        if (!visual) return;
+        visual.innerHTML =
+            '<div class="ps-card-photo-wrap">' +
+            '<img class="ps-card-photo" alt=""' +
+            attrs +
+            ' src="' +
+            escapeHtml(src) +
+            '">' +
+            "</div>";
+        if (lastItemsById[productId]) {
+            lastItemsById[productId].pd_image = dataUrl;
+        }
+    }
+
+    function hydrateCatalogCovers(items) {
+        if (!api || !api.getProductCovers) return;
+        var need = (items || []).filter(function (it) {
+            return it && it.id && it.pd_has_image && !String(it.pd_image || "").trim();
+        });
+        if (!need.length) return;
+        var cache = coverCache();
+        var ids = need.map(function (it) {
+            return it.id;
+        });
+        var idIndex = {};
+        need.forEach(function (it, idx) {
+            idIndex[it.id] = idx;
+        });
+        function onBatch(covers, chunk) {
+            chunk.forEach(function (id) {
+                var src = covers && covers[id] ? String(covers[id]) : "";
+                applyCoverToCard(id, src, idIndex[id]);
+            });
+        }
+        if (cache && cache.loadCoversBatched) {
+            cache.loadCoversBatched(api, ids, { batchSize: 24, onBatch: onBatch });
+            return;
+        }
+        api.getProductCovers(ids)
+            .then(function (covers) {
+                onBatch(covers || {}, ids);
+            })
+            .catch(function () {});
     }
 
     function coverCache() {
@@ -139,9 +202,13 @@
     function cardPhotoHtml(it, index) {
         var attrs = cardImgAttrs(index);
         var src = "";
-        if (it && it.pd_image_cdn) {
+        var inlineImg = String((it && it.pd_image) || "").trim();
+        if (inlineImg && /^data:/i.test(inlineImg)) {
+            src = productCoverSrc(it.id, inlineImg);
+        }
+        if (!src && it && it.pd_image_cdn) {
             src = String(it.pd_image_cdn).trim();
-        } else if (it && it.pd_has_image && api && api.productThumbUrl) {
+        } else if (!src && it && it.pd_has_image && api && api.productThumbUrl) {
             src = api.productThumbUrl(it.id);
         }
         if (src) {
@@ -315,6 +382,7 @@
             var phaseToken = metaPhaseToken;
             root.innerHTML = renderProductListPhase1(items || []);
             lastOrderCardMode = useOrderCardMode();
+            hydrateCatalogCovers(items || []);
             scheduleListMetaPhase(phaseToken);
             if (
                 window.THEJHON_PRODUCTS_DEPT_NAV &&
