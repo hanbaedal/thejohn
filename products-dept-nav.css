@@ -7,10 +7,16 @@ body.page-product-detail {
 .ps-catalog-chrome {
     position: fixed;
     top: 0;
-    left: 0;
-    right: 0;
+    left: 50%;
+    right: auto;
     z-index: 300;
-    background: #f4f6f9;
+    width: min(100%, var(--site-layout-max, 1136px));
+    max-width: var(--site-layout-max, 1136px);
+    transform: translateX(-50%);
+    background: var(--site-page-bg, #f4f6f9);
+    box-shadow:
+        -1px 0 0 var(--header-footer-border, #e0e4e8),
+        1px 0 0 var(--header-footer-border, #e0e4e8);
     padding-left: env(safe-area-inset-left, 0);
     padding-right: env(safe-area-inset-right, 0);
     padding-top: env(safe-area-inset-top, 0);
@@ -29,12 +35,12 @@ body.page-product-detail .ps-catalog-chrome .site-header {
     top: auto;
     z-index: auto;
     width: 100%;
-    max-width: 1100px;
+    max-width: 100%;
     margin: 0 auto;
     padding: 0.35rem max(0.75rem, env(safe-area-inset-left, 0)) 0.5rem
         max(0.75rem, env(safe-area-inset-right, 0));
     box-sizing: border-box;
-    background: #f4f6f9;
+    background: var(--site-page-bg, #f4f6f9);
     border-bottom: 1px solid #e8edf2;
 }
 

@@ -3,6 +3,9 @@
 
 :root {
     --dz-blue: #0a4d9c;
+    --site-layout-max: 1136px;
+    --site-page-bg: #f4f6f9;
+    --site-gutter-bg: #e3e8ee;
     --header-pad-x: 1.25rem;
     --header-pad-y: 1rem;
     --header-footer-sky-top: #ffffff;
@@ -17,15 +20,21 @@
 html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    background: var(--site-gutter-bg);
 }
 body {
-    margin: 0;
+    margin: 0 auto;
+    width: 100%;
+    max-width: var(--site-layout-max);
     min-height: 100vh;
     min-height: 100dvh;
     font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-    background: #f4f6f9;
+    background: var(--site-page-bg);
     padding-left: env(safe-area-inset-left, 0);
     padding-right: env(safe-area-inset-right, 0);
+    box-shadow:
+        -1px 0 0 var(--header-footer-border),
+        1px 0 0 var(--header-footer-border);
 }
 /* 그룹 마케팅 관리 허브·관리자 업무 페이지만 푸터 숨김 (auth.js가 body.site-footer-hidden 부여) */
 body.site-footer-hidden footer.site-footer {
@@ -41,7 +50,7 @@ body.site-footer-hidden footer.site-footer {
     padding: 0.65rem var(--header-pad-x) max(0.65rem, env(safe-area-inset-bottom, 0));
 }
 .site-footer-inner {
-    max-width: 56rem;
+    max-width: 100%;
     margin: 0 auto;
 }
 .site-footer-grid {
@@ -891,10 +900,11 @@ a.company-division-card p {
     justify-content: flex-start;
     align-items: stretch;
     width: 100%;
-    max-width: min(56rem, 100%);
+    max-width: 100%;
     margin-left: auto;
     margin-right: auto;
     padding-top: 1.5rem;
+    box-sizing: border-box;
 }
 .company-section-title {
     margin: 0 0 1rem;
