@@ -66,6 +66,13 @@
                     return res.json();
                 })
                 .then(function (data) {
+                    if (data && data.loginReady === false && data.db) {
+                        setLoginServerStatus(
+                            "로그인 서버 설정(JWT_SECRET)이 필요합니다. 관리자에게 문의하세요.",
+                            false
+                        );
+                        return;
+                    }
                     if (data && data.db) {
                         setLoginServerStatus("", false);
                         return;
@@ -290,6 +297,10 @@
                     }
                     if (err && err.code === "LOGIN_DISABLED") {
                         alert(err.message || "접속이 비활성화된 관리자 계정입니다.");
+                        return;
+                    }
+                    if (err && err.code === "NO_JWT_SECRET") {
+                        alert(err.message || "서버 설정(JWT_SECRET)이 필요합니다. 관리자에게 문의하세요.");
                         return;
                     }
                     if (err && err.code === "VENDOR_NO_PASSWORD") {

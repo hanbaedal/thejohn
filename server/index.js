@@ -158,12 +158,14 @@ app.get("/api/health", function (req, res) {
     } catch (cdnErr) {
         /* R2 미설정 */
     }
+    const jwtOk = envTrim("JWT_SECRET").length >= 16;
     res.status(200).json({
         ok: true,
         service: "thejhon-homepage",
         db: isDbReady(),
         dbError: isDbReady() ? "" : getLastDbError(),
-        imageCdnBase: imageCdnBase
+        imageCdnBase: imageCdnBase,
+        loginReady: jwtOk && isDbReady()
     });
 });
 

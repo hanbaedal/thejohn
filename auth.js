@@ -452,6 +452,15 @@
                     disabled.code = "LOGIN_DISABLED";
                     throw disabled;
                 }
+                if (err && err.data && err.data.code === "NO_JWT_SECRET") {
+                    var noJwt = new Error(
+                        (err.data.hint && String(err.data.hint).trim()) ||
+                            err.data.error ||
+                            "서버 로그인 설정이 완료되지 않았습니다."
+                    );
+                    noJwt.code = "NO_JWT_SECRET";
+                    throw noJwt;
+                }
                 if (err && err.message) throw err;
                 throw new Error("로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.");
             });

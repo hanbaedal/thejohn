@@ -98,7 +98,20 @@ router.post("/login", async (req, res) => {
             }
         }
 
-        const token = signToken(tokenPayload);
+        let token;
+        try {
+            token = signToken(tokenPayload);
+        } catch (signErr) {
+            if (signErr && /JWT_SECRET/i.test(String(signErr.message || ""))) {
+                return res.status(503).json({
+                    ok: false,
+                    code: "NO_JWT_SECRET",
+                    error: "서버 로그인 설정(JWT_SECRET)이 없습니다.",
+                    hint: "Render Environment에 JWT_SECRET(32자 이상 랜덤 문자열)을 추가한 뒤 재배포해 주세요."
+                });
+            }
+            throw signErr;
+        }
         if (isDbReady()) {
             const db = getDb();
             if (result.role === "vendor") {
