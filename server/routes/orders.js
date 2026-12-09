@@ -2,6 +2,7 @@ const express = require("express");
 const { getDb } = require("../db");
 const { requireRole } = require("../middleware/auth");
 const { buildOrderPdfBuffer } = require("../lib/orderPdf");
+const { kstYmdCompact } = require("../lib/kstTime");
 const { findVendorByLoginId } = require("../lib/loginResolve");
 const { prepareOrderForPdf, prepareOrderForTransactionPdf } = require("../lib/orderEnrich");
 const { buildTransactionPdfBuffer } = require("../lib/transactionPdf");
@@ -28,12 +29,7 @@ function safeFilePart(s) {
 }
 
 function ymd(ts) {
-    var d = new Date(ts || Date.now());
-    return (
-        String(d.getFullYear()) +
-        String(d.getMonth() + 1).padStart(2, "0") +
-        String(d.getDate()).padStart(2, "0")
-    );
+    return kstYmdCompact(ts || Date.now());
 }
 
 function wantsPdfDownload(req) {

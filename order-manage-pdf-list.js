@@ -32,10 +32,10 @@
 
     function defaultDates() {
         var now = new Date();
-        var to = now.toISOString().slice(0, 10);
+        var to = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(now);
         var fromD = new Date(now);
         fromD.setDate(fromD.getDate() - 30);
-        var from = fromD.toISOString().slice(0, 10);
+        var from = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(fromD);
         if (dateFromEl && !dateFromEl.value) dateFromEl.value = from;
         if (dateToEl && !dateToEl.value) dateToEl.value = to;
     }

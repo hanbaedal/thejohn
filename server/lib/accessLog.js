@@ -1,10 +1,9 @@
 const { normalizeStaffLoginId } = require("./orderAccess");
+const { KST_OFFSET_MS, kstYmd, kstTimeKo } = require("./kstTime");
 
 const COLLECTION = "access_logs";
 const IDLE_MS = 30 * 60 * 1000;
 const USAGE_QUERY_LIMIT = 20000;
-const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-const KST_TIME_ZONE = "Asia/Seoul";
 
 function parseYmdToMs(s, endOfDay) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "").trim());
@@ -16,23 +15,11 @@ function parseYmdToMs(s, endOfDay) {
 }
 
 function ymdFromMs(ts) {
-    var kst = new Date((ts || Date.now()) + KST_OFFSET_MS);
-    return (
-        String(kst.getUTCFullYear()) +
-        "-" +
-        String(kst.getUTCMonth() + 1).padStart(2, "0") +
-        "-" +
-        String(kst.getUTCDate()).padStart(2, "0")
-    );
+    return kstYmd(ts || Date.now());
 }
 
 function timeFromMs(ts) {
-    return new Date(ts || 0).toLocaleTimeString("ko-KR", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        timeZone: KST_TIME_ZONE
-    });
+    return kstTimeKo(ts || Date.now());
 }
 
 function newLogId() {

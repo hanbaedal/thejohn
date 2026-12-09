@@ -2,6 +2,7 @@ const express = require("express");
 const { getDb } = require("../db");
 const { requireRole } = require("../middleware/auth");
 const { prepareManualTransactionForPdf } = require("../lib/orderEnrich");
+const { kstYmdCompact } = require("../lib/kstTime");
 const { buildTransactionPdfBuffer } = require("../lib/transactionPdf");
 const {
     COL,
@@ -27,12 +28,7 @@ function safeFilePart(s) {
 }
 
 function ymd(ts) {
-    const d = new Date(ts || Date.now());
-    return (
-        String(d.getFullYear()) +
-        String(d.getMonth() + 1).padStart(2, "0") +
-        String(d.getDate()).padStart(2, "0")
-    );
+    return kstYmdCompact(ts || Date.now());
 }
 
 async function sendPdf(res, doc, opts) {

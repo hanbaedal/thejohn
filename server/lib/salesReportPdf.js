@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const PDFDocument = require("pdfkit");
+const { kstYmd } = require("./kstTime");
 
 const PAGE_MARGIN = 42;
 const FONT_BODY = 9;
@@ -33,14 +34,7 @@ function formatWon(n) {
 }
 
 function formatYmd(ts) {
-    var d = new Date(ts || Date.now());
-    return (
-        d.getFullYear() +
-        "-" +
-        String(d.getMonth() + 1).padStart(2, "0") +
-        "-" +
-        String(d.getDate()).padStart(2, "0")
-    );
+    return kstYmd(ts || Date.now());
 }
 
 function drawTableHeader(doc, cols, y) {

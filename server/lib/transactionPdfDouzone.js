@@ -1,6 +1,7 @@
 const fs = require("fs");
 const PDFDocument = require("pdfkit");
 const { resolveFontPath, resolveBoldFontPath } = require("./orderPdf");
+const { kstParts, kstYmdDot } = require("./kstTime");
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -53,19 +54,12 @@ function splitVat(lineTotal) {
 }
 
 function formatMd(ts) {
-    var d = new Date(ts || Date.now());
-    return String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0");
+    var p = kstParts(ts || Date.now());
+    return String(p.m).padStart(2, "0") + "." + String(p.d).padStart(2, "0");
 }
 
 function formatIssueDate(ts) {
-    var d = new Date(ts || Date.now());
-    return (
-        d.getFullYear() +
-        "." +
-        String(d.getMonth() + 1).padStart(2, "0") +
-        "." +
-        String(d.getDate()).padStart(2, "0")
-    );
+    return kstYmdDot(ts || Date.now());
 }
 
 function strokeRect(doc, x, y, w, h, fill) {

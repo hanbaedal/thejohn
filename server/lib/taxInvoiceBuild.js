@@ -1,4 +1,5 @@
 const { querySalesLedgerInquiry } = require("./salesLedgerInquiry");
+const { kstYmdDot } = require("./kstTime");
 const { resolveIssuerFromStaffLoginId, formatBizNo } = require("./transactionIssuer");
 const { findVendorByLoginAndRegistrar } = require("./vendorLookup");
 const { fromLegacyDoc: vendorFromLegacy, F: VF } = require("./vendorFields");
@@ -170,7 +171,7 @@ async function buildTaxInvoicePayload(db, auth, query) {
     const issueDate =
         inquiry.period && inquiry.period.dateTo
             ? inquiry.period.dateTo.replace(/-/g, ".")
-            : new Date().toISOString().slice(0, 10).replace(/-/g, ".");
+            : kstYmdDot();
 
     return {
         ok: true,

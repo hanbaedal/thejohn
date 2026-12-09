@@ -1,4 +1,5 @@
 const { F: PF } = require("./productFields");
+const { kstYmdCompact } = require("./kstTime");
 const { deptLabel } = require("./orderDeptLabels");
 const { resolveVendorUnitPrice } = require("./vendorPricing");
 const { findVendorByLoginAndRegistrar, findAllVendorsByLoginId } = require("./vendorLookup");
@@ -19,12 +20,8 @@ function newOrderId() {
 
 /** @deprecated 테스트·레거시 — 신규 주문은 allocVendorOrderNo 사용 */
 function newOrderNoLegacy() {
-    var d = new Date();
-    var y = d.getFullYear();
-    var m = String(d.getMonth() + 1).padStart(2, "0");
-    var day = String(d.getDate()).padStart(2, "0");
     var seq = String(Date.now()).slice(-6);
-    return "DZ" + y + m + day + "-" + seq;
+    return "DZ" + kstYmdCompact() + "-" + seq;
 }
 
 function groupItemsByProductAdmin(items) {

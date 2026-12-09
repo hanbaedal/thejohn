@@ -2,6 +2,7 @@ const express = require("express");
 const { getDb } = require("../db");
 const { requireRole } = require("../middleware/auth");
 const { queryAccessStats, queryUsageStats, parseYmdToMs } = require("../lib/accessLog");
+const { kstYmd } = require("../lib/kstTime");
 const { querySolapiStats } = require("../lib/solapiLog");
 const { isSolapiConfigured } = require("../lib/solapiSms");
 const { F: PF } = require("../lib/productFields");
@@ -139,19 +140,8 @@ function buildUsageByAdmin(usageResult) {
 }
 
 function defaultUsageDateRange() {
-    var to = new Date();
-    var from = new Date(to);
-    from.setDate(from.getDate() - 30);
-    function ymd(d) {
-        return (
-            String(d.getFullYear()) +
-            "-" +
-            String(d.getMonth() + 1).padStart(2, "0") +
-            "-" +
-            String(d.getDate()).padStart(2, "0")
-        );
-    }
-    return { dateFrom: ymd(from), dateTo: ymd(to) };
+    var now = Date.now();
+    return { dateFrom: kstYmd(now - 30 * 24 * 60 * 60 * 1000), dateTo: kstYmd(now) };
 }
 
 router.get("/usage-stats", requireRole("supervisor"), async function (req, res) {

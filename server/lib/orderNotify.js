@@ -3,6 +3,7 @@ const { phoneFromAnyAdminStaff } = require("./staffOrderEnabled");
 const { F } = require("./vendorFields");
 const { isLegacyRegisteredBy } = require("./staffLoginId");
 const { isSolapiConfigured, sendSolapiSms } = require("./solapiSms");
+const { kstDateTimeKo } = require("./kstTime");
 
 function normalizePhoneE164(phone) {
     var digits = String(phone || "").replace(/\D/g, "");
@@ -84,7 +85,7 @@ function buildSmsBody(order) {
     if (order.vendorGradeLabel) lines.push("등급: " + order.vendorGradeLabel);
     if (order.vendorAddr) lines.push("납품: " + order.vendorAddr);
     if (notify.tel) lines.push("접수: " + notify.tel);
-    lines.push("일시: " + new Date(order.createdAt || Date.now()).toLocaleString("ko-KR"));
+    lines.push("일시: " + kstDateTimeKo(order.createdAt || Date.now()));
     lines.push("---");
     (order.items || []).forEach(function (it, i) {
         var dept = it.pd_dept_label || it.pd_dept || "";

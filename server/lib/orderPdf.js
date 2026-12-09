@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const PDFDocument = require("pdfkit");
+const { kstYmdKo } = require("./kstTime");
 
 const PAGE_MARGIN = 42;
 const HEADER_BG = "#F2D4BC";
@@ -62,15 +63,7 @@ function formatWon(n) {
 }
 
 function formatOrderDate(ts) {
-    var d = new Date(ts || Date.now());
-    return (
-        d.getFullYear() +
-        " 년 " +
-        String(d.getMonth() + 1).padStart(2, "0") +
-        " 월 " +
-        String(d.getDate()).padStart(2, "0") +
-        " 일"
-    );
+    return kstYmdKo(ts || Date.now());
 }
 
 function formatConfirmTime(ts) {
