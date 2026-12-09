@@ -50,6 +50,12 @@ function kstYmdKo(ts) {
     return p.y + " 년 " + pad2(p.m) + " 월 " + pad2(p.d) + " 일";
 }
 
+/** 18:11:00 (24시간제) */
+function kstTime24(ts) {
+    const p = kstParts(ts);
+    return pad2(p.h) + ":" + pad2(p.mi) + ":" + pad2(p.s);
+}
+
 /** 오후 06:11:00 */
 function kstTimeKo(ts) {
     const p = kstParts(ts);
@@ -87,6 +93,7 @@ module.exports = {
     kstYmdCompact,
     kstYmdDot,
     kstYmdKo,
+    kstTime24,
     kstTimeKo,
     kstDateTimeKo
 };

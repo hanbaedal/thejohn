@@ -1,5 +1,5 @@
 const { normalizeStaffLoginId } = require("./orderAccess");
-const { KST_OFFSET_MS, kstYmd, kstTimeKo } = require("./kstTime");
+const { KST_OFFSET_MS, kstYmd, kstTime24 } = require("./kstTime");
 
 const COLLECTION = "access_logs";
 const IDLE_MS = 30 * 60 * 1000;
@@ -19,7 +19,7 @@ function ymdFromMs(ts) {
 }
 
 function timeFromMs(ts) {
-    return kstTimeKo(ts || Date.now());
+    return kstTime24(ts || Date.now());
 }
 
 function newLogId() {
@@ -197,6 +197,7 @@ function summarizeUserEvents(events, meta) {
         }
         if (ev.kind === "page_view") pageViews += 1;
         if (!label && ev.label) label = ev.label;
+        if (!role && ev.role) role = ev.role;
         if (!vendorRegisteredBy && ev.vendorRegisteredBy) vendorRegisteredBy = ev.vendorRegisteredBy;
     });
     var sessions = buildSessionsFromEvents(events);
@@ -225,7 +226,7 @@ async function loadStaffNameMap(db) {
     try {
         var rows = await db
             .collection("staff")
-            .find({ active: { $ne: false } })
+            .find({})
             .project({ loginId: 1, st_company: 1, role: 1 })
             .toArray();
         rows.forEach(function (s) {
@@ -324,15 +325,17 @@ async function queryUsageStats(db, dateFrom, dateTo) {
     var items = await db
         .collection(COLLECTION)
         .find(filter)
-        .sort({ at: 1 })
+        .sort({ at: -1 })
         .limit(USAGE_QUERY_LIMIT)
         .toArray();
+    items.reverse();
 
     var staffNames = await loadStaffNameMap(db);
     var byUser = {};
 
     items.forEach(function (doc) {
         var cat = categorizeLog(doc);
+        if (cat === "public") return;
         var uid = String(doc.userId || "").trim();
         if (!uid) return;
         var key = cat + "\t" + uid.toLowerCase();

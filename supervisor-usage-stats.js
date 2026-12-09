@@ -33,6 +33,8 @@
     function formatDuration(ms) {
         var n = Math.max(0, Number(ms) || 0);
         if (!n) return "0분";
+        var sec = Math.round(n / 1000);
+        if (sec < 60) return sec + "초";
         var min = Math.round(n / 60000);
         if (min < 60) return min + "분";
         var h = Math.floor(min / 60);
@@ -47,15 +49,14 @@
     function formatDateTime(ts) {
         if (!ts) return "—";
         var d = new Date(ts);
-        return (
-            d.toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) +
-            " " +
-            d.toLocaleTimeString("ko-KR", {
-                hour: "2-digit",
-                minute: "2-digit",
-                timeZone: "Asia/Seoul"
-            })
-        );
+        var ymd = kstYmd(d);
+        var hm = new Intl.DateTimeFormat("en-GB", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+            timeZone: "Asia/Seoul"
+        }).format(d);
+        return ymd + " " + hm;
     }
 
     function roleLabel(role) {
