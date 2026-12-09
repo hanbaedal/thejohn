@@ -622,8 +622,10 @@
         regenerateSupervisorDocs: function () {
             return request("POST", "/api/supervisor/regenerate-docs");
         },
-        trackPageView: function (page) {
-            return request("POST", "/api/access/page-view", { page: page });
+        trackPageView: function (page, guestId) {
+            var payload = { page: page };
+            if (guestId) payload.guestId = guestId;
+            return request("POST", "/api/access/page-view", payload);
         },
         getOrder: function (orderId) {
             return request("GET", "/api/orders/" + encodeURIComponent(orderId)).then(function (d) {

@@ -335,8 +335,11 @@ async function queryUsageStats(db, dateFrom, dateTo) {
 
     items.forEach(function (doc) {
         var cat = categorizeLog(doc);
-        if (cat === "public") return;
         var uid = String(doc.userId || "").trim();
+        if (cat === "public" || (cat === "guest" && !uid)) {
+            cat = "guest";
+            uid = "public_visitor";
+        }
         if (!uid) return;
         var key = cat + "\t" + uid.toLowerCase();
         if (!byUser[key]) {
@@ -390,7 +393,10 @@ async function queryUsageStats(db, dateFrom, dateTo) {
             summary.vendorPageViews += stat.pageViews;
             summary.vendorDurationMs += stat.totalDurationMs;
         } else {
-            entry.label = "게스트 " + String(row.userId).slice(-8);
+            entry.label =
+                row.userId === "public_visitor"
+                    ? "미로그인 방문자"
+                    : "게스트 " + String(row.userId).slice(-8);
             guests.push(entry);
             summary.guestLogins += stat.loginCount;
             summary.guestPageViews += stat.pageViews;

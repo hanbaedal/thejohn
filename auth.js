@@ -3009,13 +3009,28 @@
         window.location.replace(url);
     }
 
+    function getOrCreateGuestVisitorId() {
+        var key = "thejhon_guest_vid";
+        try {
+            var id = localStorage.getItem(key);
+            if (id && /^g_[a-zA-Z0-9_-]{4,40}$/.test(id)) return id;
+            id = "g_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem(key, id);
+            return id;
+        } catch (e) {
+            return "";
+        }
+    }
+
     function trackPageViewIfNeeded() {
         try {
             if (!global.THEJHON_API || !THEJHON_API.trackPageView) return;
             var page = currentPageFile();
             if (!page || page === "login.html") return;
-            if (!isSitePublicPage(page) && !isLoggedIn()) return;
-            THEJHON_API.trackPageView(page).catch(function () {});
+            var loggedIn = isLoggedIn();
+            if (!isSitePublicPage(page) && !loggedIn) return;
+            var guestId = loggedIn ? "" : getOrCreateGuestVisitorId();
+            THEJHON_API.trackPageView(page, guestId).catch(function () {});
         } catch (e) {}
     }
 

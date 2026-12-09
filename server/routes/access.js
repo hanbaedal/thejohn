@@ -23,7 +23,12 @@ router.post("/page-view", async function (req, res) {
         }
         var auth = optionalAuth(req);
         if (!auth) {
-            auth = { role: "public", userId: "" };
+            var rawGuestId = String((req.body && req.body.guestId) || "").trim();
+            if (/^g_[a-zA-Z0-9_-]{4,40}$/.test(rawGuestId)) {
+                auth = { role: "guest", userId: rawGuestId };
+            } else {
+                auth = { role: "public", userId: "" };
+            }
         }
         await logPageView(getDb(), auth, page);
         return res.json({ ok: true });
