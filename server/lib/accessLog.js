@@ -462,6 +462,113 @@ async function queryUsageStats(db, dateFrom, dateTo) {
     };
 }
 
+async function queryVisitStats(db) {
+    var col = db.collection(COLLECTION);
+    var now = Date.now();
+    var todayYmd = kstYmd(now);
+    var todayStartMs = parseYmdToMs(todayYmd, false);
+    var dayMs = 24 * 60 * 60 * 1000;
+    var start7dMs = todayStartMs - 6 * dayMs;
+    var start30dMs = todayStartMs - 29 * dayMs;
+
+    var publicRoles = ["public", "guest"];
+    var staffRoles = ["admin", "supervisor", "vendor"];
+
+    var [
+        todayPublicPv,
+        todayPublicUvRows,
+        last7dPublicUvRows,
+        last30dPublicUvRows,
+        totalPublicPv,
+        totalPublicUvRows,
+        totalStaffPv,
+        dailyRows
+    ] = await Promise.all([
+        col.countDocuments({ kind: "page_view", role: { $in: publicRoles }, at: { $gte: todayStartMs } }),
+        col
+            .aggregate([
+                { $match: { kind: "page_view", role: { $in: publicRoles }, at: { $gte: todayStartMs } } },
+                { $group: { _id: { $cond: [{ $ne: ["$userId", ""] }, "$userId", "__anon__"] } } },
+                { $count: "n" }
+            ])
+            .toArray(),
+        col
+            .aggregate([
+                { $match: { kind: "page_view", role: { $in: publicRoles }, at: { $gte: start7dMs } } },
+                { $group: { _id: { $cond: [{ $ne: ["$userId", ""] }, "$userId", "__anon__"] } } },
+                { $count: "n" }
+            ])
+            .toArray(),
+        col
+            .aggregate([
+                { $match: { kind: "page_view", role: { $in: publicRoles }, at: { $gte: start30dMs } } },
+                { $group: { _id: { $cond: [{ $ne: ["$userId", ""] }, "$userId", "__anon__"] } } },
+                { $count: "n" }
+            ])
+            .toArray(),
+        col.countDocuments({ kind: "page_view", role: { $in: publicRoles } }),
+        col
+            .aggregate([
+                { $match: { kind: "page_view", role: { $in: publicRoles } } },
+                { $group: { _id: { $cond: [{ $ne: ["$userId", ""] }, "$userId", "__anon__"] } } },
+                { $count: "n" }
+            ])
+            .toArray(),
+        col.countDocuments({ kind: "page_view", role: { $in: staffRoles } }),
+        col
+            .find({ kind: "page_view", at: { $gte: start30dMs } })
+            .project({ at: 1, role: 1, userId: 1 })
+            .toArray()
+    ]);
+
+    var dayMap = {};
+    var daily30 = [];
+    for (var i = 0; i < 30; i++) {
+        var dMs = start30dMs + i * dayMs;
+        var ymd = kstYmd(dMs);
+        var entry = {
+            date: ymd,
+            label: ymd.slice(5),
+            publicUv: 0,
+            publicPv: 0,
+            staffPv: 0,
+            _uvSet: {}
+        };
+        dayMap[ymd] = entry;
+        daily30.push(entry);
+    }
+
+    dailyRows.forEach(function (doc) {
+        var ymd = kstYmd(doc.at || 0);
+        var bucket = dayMap[ymd];
+        if (!bucket) return;
+        var role = String(doc.role || "");
+        if (role === "public" || role === "guest") {
+            bucket.publicPv += 1;
+            var uid = String(doc.userId || "").trim() || "__anon__";
+            bucket._uvSet[uid] = true;
+        } else if (role === "admin" || role === "supervisor" || role === "vendor") {
+            bucket.staffPv += 1;
+        }
+    });
+
+    daily30.forEach(function (b) {
+        b.publicUv = Object.keys(b._uvSet).length;
+        delete b._uvSet;
+    });
+
+    return {
+        todayPublicUv: (todayPublicUvRows[0] && todayPublicUvRows[0].n) || 0,
+        todayPublicPv: todayPublicPv || 0,
+        last7dPublicUv: (last7dPublicUvRows[0] && last7dPublicUvRows[0].n) || 0,
+        last30dPublicUv: (last30dPublicUvRows[0] && last30dPublicUvRows[0].n) || 0,
+        totalPublicPv: totalPublicPv || 0,
+        totalPublicUv: (totalPublicUvRows[0] && totalPublicUvRows[0].n) || 0,
+        totalStaffPv: totalStaffPv || 0,
+        daily30: daily30
+    };
+}
+
 module.exports = {
     COLLECTION,
     ensureAccessLogIndexes,
@@ -473,6 +580,7 @@ module.exports = {
     logSessionEnd,
     queryAccessStats,
     queryUsageStats,
+    queryVisitStats,
     parseYmdToMs,
     ymdFromMs
 };

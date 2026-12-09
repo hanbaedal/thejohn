@@ -592,6 +592,9 @@
             var q = qs.length ? "?" + qs.join("&") : "";
             return request("GET", "/api/supervisor/access-stats" + q);
         },
+        getSupervisorVisitStats: function () {
+            return request("GET", "/api/supervisor/visit-stats");
+        },
         getSupervisorUsageStats: function (opts) {
             opts = opts || {};
             var qs = [];

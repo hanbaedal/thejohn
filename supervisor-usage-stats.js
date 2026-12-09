@@ -11,6 +11,10 @@
     var recentEl = document.getElementById("sus-recent");
     var dateFromEl = document.getElementById("sus-date-from");
     var dateToEl = document.getElementById("sus-date-to");
+    var visitPanelEl = document.getElementById("sus-visit-stats");
+    var visitKpisEl = document.getElementById("svs-kpis");
+    var visitStaffKpiEl = document.getElementById("svs-staff-kpi");
+    var visitTrendEl = document.getElementById("svs-trend");
 
     function bindDatePickerOpen(el) {
         if (!el) return;
@@ -268,6 +272,87 @@
             "</tbody></table>";
     }
 
+    function formatNum(n) {
+        return (Number(n) || 0).toLocaleString("ko-KR");
+    }
+
+    function renderVisitStats(data) {
+        if (!visitPanelEl || !visitKpisEl || !visitStaffKpiEl || !visitTrendEl || !data) return;
+        visitPanelEl.hidden = false;
+        var cards = [
+            { label: "오늘 공개 방문자(UV)", value: data.todayPublicUv },
+            { label: "오늘 공개 페이지뷰(PV)", value: data.todayPublicPv },
+            { label: "최근 7일 공개 방문자", value: data.last7dPublicUv },
+            { label: "최근 30일 공개 방문자", value: data.last30dPublicUv },
+            { label: "누적 공개 페이지뷰(PV)", value: data.totalPublicPv },
+            { label: "누적 공개 방문자(UV)", value: data.totalPublicUv }
+        ];
+        visitKpisEl.innerHTML = cards
+            .map(function (c) {
+                return (
+                    '<div class="svs-card"><div class="svs-card__label">' +
+                    escapeHtml(c.label) +
+                    '</div><div class="svs-card__value">' +
+                    escapeHtml(formatNum(c.value)) +
+                    "</div></div>"
+                );
+            })
+            .join("");
+
+        visitStaffKpiEl.innerHTML =
+            '<div class="svs-card svs-card--wide"><div class="svs-card__label">누적 관리자·업체 페이지뷰</div><div class="svs-card__value">' +
+            escapeHtml(formatNum(data.totalStaffPv)) +
+            "</div></div>";
+
+        var daily = data.daily30 || [];
+        var maxTotal = 1;
+        daily.forEach(function (d) {
+            var total = (d.publicPv || 0) + (d.staffPv || 0);
+            if (total > maxTotal) maxTotal = total;
+        });
+
+        visitTrendEl.innerHTML = daily
+            .map(function (d) {
+                var pubPv = d.publicPv || 0;
+                var stfPv = d.staffPv || 0;
+                var uv = d.publicUv || 0;
+                var pubPct = maxTotal ? (pubPv / maxTotal) * 100 : 0;
+                var stfPct = maxTotal ? (stfPv / maxTotal) * 100 : 0;
+                return (
+                    '<div class="svs-trend__row">' +
+                    '<span class="svs-trend__date">' +
+                    escapeHtml(d.label || "") +
+                    "</span>" +
+                    '<div class="svs-trend__track">' +
+                    '<span class="svs-trend__bar svs-trend__bar--pub" style="width:' +
+                    pubPct.toFixed(2) +
+                    '%"></span>' +
+                    '<span class="svs-trend__bar svs-trend__bar--staff" style="width:' +
+                    stfPct.toFixed(2) +
+                    '%"></span>' +
+                    "</div>" +
+                    '<span class="svs-trend__nums">' +
+                    escapeHtml(formatNum(uv)) +
+                    " · " +
+                    escapeHtml(formatNum(pubPv)) +
+                    "/" +
+                    escapeHtml(formatNum(stfPv)) +
+                    "</span>" +
+                    "</div>"
+                );
+            })
+            .join("");
+    }
+
+    function loadVisitStats() {
+        if (!api || !api.getSupervisorVisitStats) return;
+        api.getSupervisorVisitStats()
+            .then(function (data) {
+                if (data && data.ok !== false) renderVisitStats(data);
+            })
+            .catch(function () {});
+    }
+
     function load() {
         var dateFrom = String((dateFromEl && dateFromEl.value) || "").trim();
         var dateTo = String((dateToEl && dateToEl.value) || "").trim();
@@ -307,5 +392,6 @@
     document.getElementById("sus-search").addEventListener("click", load);
     if (dateFromEl) dateFromEl.addEventListener("change", load);
     if (dateToEl) dateToEl.addEventListener("change", load);
+    loadVisitStats();
     load();
 })();

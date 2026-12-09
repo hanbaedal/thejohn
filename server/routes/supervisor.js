@@ -1,7 +1,7 @@
 const express = require("express");
 const { getDb } = require("../db");
 const { requireRole } = require("../middleware/auth");
-const { queryAccessStats, queryUsageStats, parseYmdToMs } = require("../lib/accessLog");
+const { queryAccessStats, queryUsageStats, queryVisitStats, parseYmdToMs } = require("../lib/accessLog");
 const { kstYmd } = require("../lib/kstTime");
 const { querySolapiStats } = require("../lib/solapiLog");
 const { isSolapiConfigured } = require("../lib/solapiSms");
@@ -143,6 +143,16 @@ function defaultUsageDateRange() {
     var now = Date.now();
     return { dateFrom: kstYmd(now - 30 * 24 * 60 * 60 * 1000), dateTo: kstYmd(now) };
 }
+
+router.get("/visit-stats", requireRole("supervisor"), async function (req, res) {
+    try {
+        var result = await queryVisitStats(getDb());
+        return res.json(Object.assign({ ok: true }, result));
+    } catch (e) {
+        console.error("GET /api/supervisor/visit-stats", e);
+        return res.status(500).json({ ok: false, error: "방문 통계를 불러오지 못했습니다." });
+    }
+});
 
 router.get("/usage-stats", requireRole("supervisor"), async function (req, res) {
     try {

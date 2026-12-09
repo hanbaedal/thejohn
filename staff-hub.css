@@ -316,3 +316,119 @@ body.staff-nav-order .header-nav-link.is-order-subnav.is-current {
         overflow-x: auto;
     }
 }
+
+/* 방문 통계 (KPI 카드 + 최근 30일 추이) */
+.svs-panel {
+    margin: 0 0 1.5rem;
+    padding: 1.25rem 1.35rem 1.5rem;
+    background: #f8f6f1;
+    border: 1px solid #e6e2d8;
+    border-radius: 14px;
+}
+
+.svs-title {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1f2e40;
+}
+
+.svs-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.svs-kpi-wide {
+    margin-bottom: 1.5rem;
+}
+
+.svs-card {
+    background: #fff;
+    border: 1px solid #e4e0d5;
+    border-radius: 12px;
+    padding: 0.9rem 1.1rem;
+}
+
+.svs-card__label {
+    font-size: 0.78rem;
+    color: #6b7280;
+    margin-bottom: 0.35rem;
+}
+
+.svs-card__value {
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: #1f334a;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.svs-subtitle {
+    margin: 0 0 0.75rem;
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: #1f2e40;
+}
+
+.svs-trend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.svs-trend__row {
+    display: grid;
+    grid-template-columns: 3.4rem 1fr 7.8rem;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.82rem;
+    color: #4b5563;
+}
+
+.svs-trend__date {
+    font-variant-numeric: tabular-nums;
+    color: #374151;
+}
+
+.svs-trend__track {
+    display: flex;
+    align-items: center;
+    height: 8px;
+    background: #edeae2;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.svs-trend__bar {
+    height: 100%;
+    display: block;
+}
+
+.svs-trend__bar--pub {
+    background: #3d5a73;
+}
+
+.svs-trend__bar--staff {
+    background: #a5b0ba;
+}
+
+.svs-trend__nums {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #6b7280;
+    white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+    .svs-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .svs-trend__row {
+        grid-template-columns: 2.9rem 1fr 6.5rem;
+        gap: 0.45rem;
+        font-size: 0.76rem;
+    }
+}

@@ -33,6 +33,13 @@
         <h1>접속·이용 통계</h1>
         <p class="shub-lead">관리자·등록 업체·게스트의 로그인 횟수, 페이지 방문, 머무른 시간(세션)을 조회합니다. 슈퍼바이저 전용입니다.</p>
         <p id="sus-status" class="shub-status" role="status"></p>
+        <section id="sus-visit-stats" class="svs-panel" aria-label="방문 통계" hidden>
+            <h2 class="svs-title">방문 통계</h2>
+            <div id="svs-kpis" class="svs-kpis"></div>
+            <div id="svs-staff-kpi" class="svs-kpi-wide"></div>
+            <h3 class="svs-subtitle">최근 30일 추이</h3>
+            <div id="svs-trend" class="svs-trend"></div>
+        </section>
         <div class="ol-query-filters" aria-label="이용 통계 조회 조건">
             <section class="ol-query-filters__section" aria-labelledby="sus-filter-period-heading">
                 <h2 id="sus-filter-period-heading" class="ol-query-filters__heading">기간으로 조회</h2>
