@@ -532,6 +532,7 @@ async function queryVisitStats(db) {
             publicUv: 0,
             publicPv: 0,
             staffPv: 0,
+            supervisorPv: 0,
             _uvSet: {}
         };
         dayMap[ymd] = entry;
@@ -547,7 +548,9 @@ async function queryVisitStats(db) {
             bucket.publicPv += 1;
             var uid = String(doc.userId || "").trim() || "__anon__";
             bucket._uvSet[uid] = true;
-        } else if (role === "admin" || role === "supervisor" || role === "vendor") {
+        } else if (role === "supervisor") {
+            bucket.supervisorPv += 1;
+        } else if (role === "admin" || role === "vendor") {
             bucket.staffPv += 1;
         }
     });

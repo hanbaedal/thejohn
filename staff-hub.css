@@ -414,6 +414,32 @@ body.staff-nav-order .header-nav-link.is-order-subnav.is-current {
     background: #f2c94c;
 }
 
+.svs-trend__bar--supervisor {
+    background: #e05252;
+}
+
+.svs-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.78rem;
+    color: #4b5563;
+}
+
+.svs-legend__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.svs-legend__dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+}
+
 .svs-trend__nums {
     text-align: right;
     font-variant-numeric: tabular-nums;

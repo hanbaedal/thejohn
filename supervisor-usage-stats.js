@@ -307,41 +307,57 @@
         var daily = data.daily30 || [];
         var maxTotal = 1;
         daily.forEach(function (d) {
-            var total = (d.publicPv || 0) + (d.staffPv || 0);
+            var total = (d.publicPv || 0) + (d.staffPv || 0) + (d.supervisorPv || 0);
             if (total > maxTotal) maxTotal = total;
         });
 
-        visitTrendEl.innerHTML = daily
-            .map(function (d) {
-                var pubPv = d.publicPv || 0;
-                var stfPv = d.staffPv || 0;
-                var uv = d.publicUv || 0;
-                var pubPct = maxTotal ? (pubPv / maxTotal) * 100 : 0;
-                var stfPct = maxTotal ? (stfPv / maxTotal) * 100 : 0;
-                return (
-                    '<div class="svs-trend__row">' +
-                    '<span class="svs-trend__date">' +
-                    escapeHtml(d.label || "") +
-                    "</span>" +
-                    '<div class="svs-trend__track">' +
-                    '<span class="svs-trend__bar svs-trend__bar--pub" style="width:' +
-                    pubPct.toFixed(2) +
-                    '%"></span>' +
-                    '<span class="svs-trend__bar svs-trend__bar--staff" style="width:' +
-                    stfPct.toFixed(2) +
-                    '%"></span>' +
-                    "</div>" +
-                    '<span class="svs-trend__nums">' +
-                    escapeHtml(formatNum(uv)) +
-                    " · " +
-                    escapeHtml(formatNum(pubPv)) +
-                    "/" +
-                    escapeHtml(formatNum(stfPv)) +
-                    "</span>" +
-                    "</div>"
-                );
-            })
-            .join("");
+        var legendHtml =
+            '<div class="svs-legend">' +
+            '<span class="svs-legend__item"><i class="svs-legend__dot svs-trend__bar--pub"></i>공개</span>' +
+            '<span class="svs-legend__item"><i class="svs-legend__dot svs-trend__bar--staff"></i>관리자·업체</span>' +
+            '<span class="svs-legend__item"><i class="svs-legend__dot svs-trend__bar--supervisor"></i>슈퍼바이저</span>' +
+            "</div>";
+
+        visitTrendEl.innerHTML =
+            legendHtml +
+            daily
+                .map(function (d) {
+                    var pubPv = d.publicPv || 0;
+                    var stfPv = d.staffPv || 0;
+                    var supPv = d.supervisorPv || 0;
+                    var uv = d.publicUv || 0;
+                    var pubPct = maxTotal ? (pubPv / maxTotal) * 100 : 0;
+                    var stfPct = maxTotal ? (stfPv / maxTotal) * 100 : 0;
+                    var supPct = maxTotal ? (supPv / maxTotal) * 100 : 0;
+                    return (
+                        '<div class="svs-trend__row">' +
+                        '<span class="svs-trend__date">' +
+                        escapeHtml(d.label || "") +
+                        "</span>" +
+                        '<div class="svs-trend__track">' +
+                        '<span class="svs-trend__bar svs-trend__bar--pub" style="width:' +
+                        pubPct.toFixed(2) +
+                        '%"></span>' +
+                        '<span class="svs-trend__bar svs-trend__bar--staff" style="width:' +
+                        stfPct.toFixed(2) +
+                        '%"></span>' +
+                        '<span class="svs-trend__bar svs-trend__bar--supervisor" style="width:' +
+                        supPct.toFixed(2) +
+                        '%"></span>' +
+                        "</div>" +
+                        '<span class="svs-trend__nums">' +
+                        escapeHtml(formatNum(uv)) +
+                        " · " +
+                        escapeHtml(formatNum(pubPv)) +
+                        "/" +
+                        escapeHtml(formatNum(stfPv)) +
+                        "/" +
+                        escapeHtml(formatNum(supPv)) +
+                        "</span>" +
+                        "</div>"
+                    );
+                })
+                .join("");
     }
 
     function loadVisitStats() {
